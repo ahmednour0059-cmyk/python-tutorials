@@ -1,0 +1,100 @@
+WEEK 7 - TUTORIAL 7: FoodExpress Order System
+==============================================
+
+SCENARIO
+--------
+FoodExpress (an online food delivery startup) has an ordering system that
+sometimes crashes or accepts invalid orders. The task is to identify the bugs,
+fix the program, validate customer input, and test the system using pytest.
+
+Files in this folder:
+  main.py              - main program (reads input, prints the total)
+  food_order.py        - calculate_total() function with input validation
+  test_food_order.py   - pytest unit tests for calculate_total()
+  W7_documentation.txt - this file
+
+
+1. TESTING THE PROGRAM & IDENTIFYING THE BUGS IN main.py
+--------------------------------------------------------
+The program was tested with different inputs. These bugs were found:
+
+Bug 1 - Program crashes on non-numeric input
+  Input  : Price = "abc"
+  Result : ValueError: could not convert string to float: 'abc'
+  Cause  : float(input(...)) and int(input(...)) fail when the user types
+           letters or symbols, and nothing catches the error.
+  Same crash happens if quantity is a decimal, e.g. "2.5", because int()
+  only accepts whole numbers.
+
+Bug 2 - Invalid orders are accepted
+  Input  : Price = -5, Quantity = 2   -> Total Payment = RM -10.00
+  Input  : Price = 10, Quantity = 0   -> Total Payment = RM 0.00
+  Cause  : There is no check that price and quantity are greater than 0,
+           so negative or zero orders are accepted.
+
+Bug 3 - Total is not calculated through the function
+  The line "total = ____" must call calculate_total(price, quantity) from
+  food_order.py. If the import line ("from ___ import ___") or the function
+  call is wrong, the program fails with ImportError / NameError.
+
+Bug 4 - Printing an error message with {total:.2f} crashes
+  When calculate_total() returns a message such as "invalid price", the
+  line print(f"Total Payment = RM {total:.2f}") raises a ValueError because
+  a string cannot be formatted as a number.
+
+
+2. FIXES (DEBUGGING)
+--------------------
+food_order.py
+  - calculate_total(price, quantity) now validates its inputs:
+      * price must be a number greater than 0, otherwise it returns
+        "invalid price"
+      * quantity must be a whole number of at least 1, otherwise it
+        returns "invalid quantity"
+      * if both are valid it returns price * quantity
+
+main.py
+  - Import fixed:  from food_order import calculate_total
+  - Input is wrapped in try/except ValueError, so typing letters shows an
+    error message instead of crashing (fixes Bug 1).
+  - total = calculate_total(price, quantity)  (fixes Bug 3; the validation
+    inside the function fixes Bug 2).
+  - If total is an error message (a string), it is printed as an error;
+    otherwise the total is printed with 2 decimal places (fixes Bug 4).
+  - main() runs inside  if __name__ == "__main__":  so it only runs when the
+    file is executed directly, not when it is imported by the tests.
+
+
+3. SAMPLE RUNS AFTER THE FIX
+----------------------------
+  Price (RM): 10     Quantity: 2   ->  Total Payment = RM 20.00
+  Price (RM): 12.5   Quantity: 3   ->  Total Payment = RM 37.50
+  Price (RM): abc                  ->  Error: please enter a number for price
+                                       and a whole number for quantity.
+  Price (RM): -5     Quantity: 2   ->  Error: invalid price
+  Price (RM): 10     Quantity: 0   ->  Error: invalid quantity
+
+
+4. TESTING WITH PYTEST
+----------------------
+Install pytest (in the terminal):
+  pip install pytest
+
+Run the tests (inside the week_7 folder):
+  pytest
+
+Test cases in test_food_order.py:
+  test_order1            food_order(10, 2)  == 20
+  test_order2            food_order(15, 2)  == 30
+  test_order3            food_order(25, 4)  == 100
+  test_order4            food_order(10, 1)  == 10
+  test_invalid_price     food_order(-5, 2)  == "invalid price"
+  test_invalid_quantity  food_order(10, 0)  == "invalid quantity"
+
+Note: the test file imports the function with
+  from food_order import calculate_total as food_order
+so the tests can call it as food_order(...), as shown in the template.
+
+Result:
+  test_food_order.py ......                                    [100%]
+  ============================ 6 passed ============================
